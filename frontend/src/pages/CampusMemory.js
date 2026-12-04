@@ -15,8 +15,13 @@ export default function CampusMemory() {
   const [col, setCol] = useState("All");
   const [sel, setSel] = useState(null);
 
-  const load = async () => setData(await api.campusMemory(q, col));
-  useEffect(() => { load(); /* eslint-disable-next-line */ }, [q, col]);
+  // Fetch inside the effect so its dependencies are exactly [q, col]; the old
+  // inline eslint-disable sat on the wrong line, and CI=true builds failed on it.
+  useEffect(() => {
+    let alive = true;
+    api.campusMemory(q, col).then((d) => { if (alive) setData(d); });
+    return () => { alive = false; };
+  }, [q, col]);
   if (!data) return <Loading />;
 
   return (
